@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Climate Black Box — Innovate4Cities 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#060b12;
+  --bg-2:#0a121d;
+  --panel:#0c1521;
+  --panel-2:#101c2c;
+  --line:rgba(180,210,230,0.10);
+  --line-strong:rgba(180,210,230,0.20);
+  --ink:#e7f0f6;
+  --ink-dim:#93a7b8;
+  --ink-faint:#5c7086;
+  --teal:#2fd4c0;
+  --teal-dim:#1a4a48;
+  --amber:#f2b134;
+  --blue:#4fa3e3;
+  --sdg11:#fd9d24;
+  --sdg13:#3f7e44;
+  --danger:#e2574c;
+  --radius:2px;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:'IBM Plex Sans',sans-serif;
+  font-size:15px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{
+  font-family:'Space Grotesk',sans-serif;
+  font-weight:600;
+  margin:0;
+  letter-spacing:-0.01em;
+}
+.mono{font-family:'IBM Plex Mono',monospace;}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;cursor:pointer;}
+::selection{background:var(--teal);color:#04110f;}
+.wrap{max-width:1280px;margin:0 auto;padding:0 32px;}
+@media(max-width:640px){.wrap{padding:0 18px;}}
+
+/* ---------- eyebrow / tags ---------- */
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--teal);
+}
+.eyebrow::before{content:"";width:16px;height:1px;background:var(--teal);}
+.tag{
+  display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;
+  text-transform:uppercase;padding:3px 8px;border:1px solid var(--line-strong);color:var(--ink-dim);
+  border-radius:2px;
+}
+.tag.warn{border-color:rgba(242,177,52,0.4);color:var(--amber);}
+.tag.proto{border-color:rgba(47,212,192,0.35);color:var(--teal);}
+
+/* ---------- nav ---------- */
+#nav{
+  position:sticky;top:0;z-index:200;
+  background:rgba(6,11,18,0.86);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+#nav .inner{display:flex;align-items:center;justify-content:space-between;height:64px;}
+#nav .brand{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;}
+#nav .brand .dot{width:9px;height:9px;background:var(--teal);border-radius:1px;box-shadow:0 0 10px var(--teal);}
+#nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0;}
+#nav a.navlink{font-size:13px;color:var(--ink-dim);transition:color .15s;}
+#nav a.navlink:hover{color:var(--ink);}
+#nav .cta{
+  font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--bg);
+  background:var(--teal);padding:10px 16px;border-radius:2px;font-weight:600;
+}
+#navMobileBtn{display:none;background:none;border:1px solid var(--line-strong);color:var(--ink);padding:8px 10px;}
+@media(max-width:900px){
+  #nav ul{display:none;}
+  #navMobileBtn{display:block;}
+}
+
+/* ---------- hero ---------- */
+#hero{position:relative;height:100vh;min-height:640px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%, #0c1c2a 0%, #060b12 65%);}
+#heroCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+.hero-veil{position:absolute;inset:0;background:linear-gradient(180deg, rgba(6,11,18,0.15) 0%, rgba(6,11,18,0.05) 40%, rgba(6,11,18,0.92) 100%);pointer-events:none;}
+.hero-content{position:relative;z-index:5;height:100%;display:flex;flex-direction:column;justify-content:center;pointer-events:none;}
+.hero-content .wrap{pointer-events:auto;}
+.hero-kicker{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--teal);margin-bottom:18px;}
+.hero-title{font-size:clamp(38px,6.4vw,84px);line-height:0.98;font-weight:700;color:var(--ink);max-width:900px;}
+.hero-title span{color:var(--teal);}
+.hero-tagline{font-size:clamp(15px,1.6vw,19px);color:var(--ink-dim);max-width:600px;margin-top:22px;font-weight:500;}
+.hero-sub{font-size:14px;color:var(--ink-faint);max-width:560px;margin-top:12px;}
+.hero-ctas{display:flex;gap:14px;margin-top:34px;flex-wrap:wrap;}
+.btn-primary{background:var(--teal);color:#04110f;font-weight:600;font-size:13px;letter-spacing:.03em;padding:14px 24px;border:none;border-radius:2px;text-transform:uppercase;}
+.btn-ghost{background:transparent;color:var(--ink);border:1px solid var(--line-strong);font-size:13px;letter-spacing:.03em;padding:14px 24px;border-radius:2px;text-transform:uppercase;}
+.btn-ghost:hover{border-color:var(--teal);color:var(--teal);}
+.hero-scroll{position:absolute;bottom:26px;left:0;right:0;text-align:center;z-index:5;color:var(--ink-faint);font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.2em;text-transform:uppercase;}
+.hero-badge{position:absolute;top:26px;right:32px;z-index:6;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-faint);text-align:right;}
+@media(max-width:900px){.hero-badge{display:none;}}
+
+/* scan / tracking labels projected from the 3D scene */
+.scan-label{
+  position:absolute;z-index:7;transform:translate(-50%,-100%);
+  font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.06em;
+  color:var(--teal);background:rgba(6,11,18,0.55);border:1px solid rgba(47,212,192,0.4);
+  padding:4px 9px;border-radius:2px;white-space:nowrap;pointer-events:none;
+  opacity:0;transition:opacity .4s ease, transform .4s ease;
+}
+.scan-label::after{content:"";position:absolute;left:50%;bottom:-5px;width:1px;height:5px;background:rgba(47,212,192,0.6);}
+.scan-label.show{opacity:1;}
+.scan-label.aoi{color:var(--amber);border-color:rgba(242,177,52,0.45);}
+@media(max-width:760px){.scan-label{display:none;}}
+
+/* incoming / outgoing data-stream labels flanking the Black Box */
+.stream-rail{position:absolute;top:16%;z-index:6;display:flex;flex-direction:column;gap:10px;pointer-events:none;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;}
+.stream-rail.in{left:24px;align-items:flex-start;}
+.stream-rail.out{right:24px;align-items:flex-end;}
+.stream-rail .rail-head{color:var(--ink-faint);font-size:9.5px;letter-spacing:.16em;margin-bottom:2px;}
+.stream-rail .rail-item{color:var(--ink-dim);opacity:.4;padding:3px 0;transition:opacity .5s, color .5s;border-bottom:1px dashed rgba(180,210,230,0.08);}
+.stream-rail .rail-item.active{opacity:1;color:var(--teal);}
+.stream-rail.out .rail-item.active{color:var(--amber);}
+@media(max-width:900px){.stream-rail{display:none;}}
+
+/* investigative question strip under the hero */
+.q-strip{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:20px 0;overflow:hidden;}
+.q-strip .track{display:flex;gap:48px;white-space:nowrap;font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim);animation:qscroll 32s linear infinite;}
+.q-strip .track span{color:var(--teal);margin-right:10px;}
+@keyframes qscroll{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+
+/* performance tag */
+.perf-tag{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:2px;font-family:'IBM Plex Mono';font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--line-strong);}
+.perf-tag.effective{border-color:rgba(63,174,92,0.5);color:#5fcf82;}
+.perf-tag.underperforming{border-color:rgba(242,177,52,0.5);color:var(--amber);}
+.perf-tag.severe{border-color:rgba(226,87,76,0.5);color:var(--danger);}
+.perf-tag.failed{border-color:rgba(226,87,76,0.6);color:#ff7d70;background:rgba(226,87,76,0.08);}
+
+/* ---------- section shell ---------- */
+section{padding:96px 0;border-bottom:1px solid var(--line);}
+section.tight{padding:64px 0;}
+.section-head{max-width:680px;margin-bottom:48px;}
+.section-head h2{font-size:clamp(26px,3.4vw,40px);margin-top:14px;}
+.section-head p{color:var(--ink-dim);margin-top:14px;font-size:15px;}
+
+/* ---------- SDG band ---------- */
+#sdg{background:var(--bg-2);}
+.sdg-flow{display:grid;grid-template-columns:repeat(5,1fr);gap:0;align-items:center;margin-top:40px;}
+.sdg-node{text-align:center;padding:0 10px;position:relative;}
+.sdg-node .arrow{position:absolute;top:32px;right:-14%;color:var(--ink-faint);font-size:20px;}
+.sdg-chip{width:64px;height:64px;margin:0 auto 14px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk';font-weight:700;font-size:20px;color:#04110f;}
+.sdg-node.dim .sdg-chip{background:var(--panel-2);color:var(--ink-dim);border:1px solid var(--line-strong);}
+.sdg-node .label{font-size:11px;color:var(--ink-dim);font-family:'IBM Plex Mono',monospace;letter-spacing:.04em;}
+.sdg-cards{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;margin-top:56px;}
+@media(max-width:900px){.sdg-cards{grid-template-columns:1fr;}.sdg-flow{grid-template-columns:1fr;gap:22px;}.sdg-node .arrow{display:none;}}
+.sdg-card{border:1px solid var(--line-strong);padding:30px;border-radius:3px;position:relative;overflow:hidden;}
+.sdg-card.primary{background:linear-gradient(135deg, rgba(253,157,36,0.10), transparent 60%);border-color:rgba(253,157,36,0.35);}
+.sdg-card.secondary{background:linear-gradient(135deg, rgba(63,126,68,0.10), transparent 60%);border-color:rgba(63,126,68,0.35);}
+.sdg-card .num{font-family:'IBM Plex Mono';font-size:12px;letter-spacing:.1em;text-transform:uppercase;}
+.sdg-card.primary .num{color:var(--sdg11);}
+.sdg-card.secondary .num{color:var(--sdg13);}
+.sdg-card h3{font-size:22px;margin-top:8px;}
+.sdg-card .target{font-size:12px;color:var(--ink-faint);margin-top:6px;font-family:'IBM Plex Mono';}
+.sdg-card p{color:var(--ink-dim);margin-top:14px;font-size:14px;}
+
+/* ---------- pipeline ---------- */
+.pipeline{display:grid;grid-template-columns:repeat(6,1fr);gap:0;margin-top:20px;counter-reset:step;}
+@media(max-width:1000px){.pipeline{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:600px){.pipeline{grid-template-columns:1fr;}}
+.pl-step{border-left:1px solid var(--line);padding:0 18px 18px;position:relative;}
+.pl-step:first-child{border-left:none;}
+.pl-step .n{font-family:'IBM Plex Mono';font-size:11px;color:var(--teal);}
+.pl-step h4{font-size:16px;margin-top:10px;}
+.pl-step p{font-size:12.5px;color:var(--ink-faint);margin-top:8px;}
+
+/* ---------- pilot banner ---------- */
+.pilot-banner{background:var(--panel);border:1px solid var(--line-strong);border-radius:3px;padding:28px 32px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:8px;}
+.pilot-banner .left{display:flex;align-items:center;gap:16px;}
+.pilot-banner .pin{width:38px;height:38px;border:1px solid var(--teal);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--teal);font-size:16px;flex-shrink:0;}
+.pilot-banner h4{font-size:16px;}
+.pilot-banner p{font-size:12.5px;color:var(--ink-faint);margin-top:2px;}
+
+/* ---------- explorer ---------- */
+#explore .explorer-grid{display:grid;grid-template-columns:260px 1fr;gap:24px;margin-top:40px;}
+@media(max-width:900px){#explore .explorer-grid{grid-template-columns:1fr;}}
+.layer-panel{background:var(--panel);border:1px solid var(--line-strong);border-radius:3px;padding:20px;}
+.layer-panel h4{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);font-family:'IBM Plex Mono';margin-bottom:14px;}
+.layer-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;}
+.layer-row:last-child{border-bottom:none;}
+.switch{position:relative;width:34px;height:18px;background:var(--panel-2);border:1px solid var(--line-strong);border-radius:10px;flex-shrink:0;cursor:pointer;transition:.15s;}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;background:var(--ink-faint);border-radius:50%;transition:.15s;}
+.switch.on{background:var(--teal-dim);border-color:var(--teal);}
+.switch.on::after{left:16px;background:var(--teal);}
+.map-frame{background:#081019;border:1px solid var(--line-strong);border-radius:3px;position:relative;overflow:hidden;min-height:480px;}
+.map-frame svg{width:100%;height:100%;display:block;}
+.map-legend{position:absolute;bottom:14px;left:14px;background:rgba(6,11,18,0.8);border:1px solid var(--line);padding:10px 12px;font-size:11px;color:var(--ink-faint);border-radius:2px;font-family:'IBM Plex Mono';}
+.map-tag{position:absolute;top:14px;left:14px;}
+.proj-pin{cursor:pointer;}
+.proj-pin circle.pulse{animation:pulse 2.4s infinite;}
+@keyframes pulse{0%{r:9;opacity:.6;}100%{r:22;opacity:0;}}
+.proj-pin text{font-family:'IBM Plex Mono';font-size:9px;fill:var(--ink);}
+
+/* ---------- interventions ---------- */
+.system-flow{display:flex;align-items:center;gap:10px;overflow-x:auto;margin:36px 0 44px;padding-bottom:6px;}
+.system-flow .sf-node{background:var(--panel);border:1px solid var(--line-strong);padding:12px 16px;border-radius:2px;font-family:'IBM Plex Mono';font-size:12px;white-space:nowrap;color:var(--ink-dim);}
+.system-flow .sf-arrow{color:var(--teal);flex-shrink:0;}
+.int-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;}
+@media(max-width:900px){.int-grid{grid-template-columns:1fr;}}
+.int-card{background:var(--panel);border:1px solid var(--line-strong);border-radius:3px;padding:26px;transition:border-color .15s, transform .15s;cursor:pointer;position:relative;}
+.int-card:hover{border-color:var(--teal);transform:translateY(-3px);}
+.int-card .code{font-family:'IBM Plex Mono';font-size:11px;color:var(--teal);letter-spacing:.08em;}
+.int-card h3{font-size:19px;margin-top:10px;}
+.int-card .fn{font-size:12.5px;color:var(--ink-faint);margin-top:6px;}
+.int-card .desc{font-size:13px;color:var(--ink-dim);margin-top:16px;}
+.int-card .go{margin-top:20px;font-size:12px;color:var(--teal);font-family:'IBM Plex Mono';display:flex;align-items:center;gap:6px;}
+.compare-cta{margin-top:28px;text-align:center;}
+
+/* ---------- data / methodology ---------- */
+.ds-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:32px;}
+@media(max-width:900px){.ds-grid{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){.ds-grid{grid-template-columns:1fr;}}
+.ds-card{background:var(--panel);border:1px solid var(--line-strong);border-radius:3px;padding:20px;}
+.ds-card h4{font-size:15px;}
+.ds-card .role{font-size:12px;color:var(--teal);margin-top:4px;font-family:'IBM Plex Mono';}
+.ds-card ul{margin:12px 0 0;padding-left:16px;color:var(--ink-dim);font-size:12.5px;}
+.ds-card .status{margin-top:14px;}
+
+.meth-diagram{display:flex;flex-direction:column;gap:0;margin-top:32px;max-width:640px;}
+.meth-stage{display:flex;align-items:center;gap:16px;padding:13px 16px;border:1px solid var(--line);border-radius:2px;cursor:pointer;background:var(--panel);margin-bottom:-1px;transition:background .15s,border-color .15s;}
+.meth-stage:hover,.meth-stage.active{border-color:var(--teal);background:var(--panel-2);}
+.meth-stage .idx{font-family:'IBM Plex Mono';font-size:11px;color:var(--ink-faint);width:22px;flex-shrink:0;}
+.meth-stage .name{font-size:13.5px;flex:1;}
+.meth-detail{border:1px solid var(--line-strong);border-left:2px solid var(--teal);border-radius:2px;padding:18px 20px;margin-top:16px;font-size:13px;color:var(--ink-dim);max-width:640px;}
+
+.arch-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px;align-items:center;}
+.arch-box{border:1px solid var(--line-strong);padding:12px 16px;font-family:'IBM Plex Mono';font-size:11.5px;border-radius:2px;color:var(--ink-dim);background:var(--panel);}
+.arch-box.now{border-color:var(--teal);color:var(--teal);}
+.arch-box.future{border-color:var(--amber);color:var(--amber);opacity:.85;}
+.arch-arrow{color:var(--ink-faint);}
+
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:36px;}
+@media(max-width:800px){.pillars{grid-template-columns:1fr;}}
+.pillar{border:1px solid var(--line-strong);padding:26px;border-radius:3px;}
+.pillar .ic{color:var(--teal);font-size:22px;margin-bottom:14px;}
+.pillar h4{font-size:16px;}
+.pillar p{font-size:13px;color:var(--ink-dim);margin-top:10px;}
+
+/* pilot timeline */
+.timeline{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:36px;}
+@media(max-width:900px){.timeline{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:560px){.timeline{grid-template-columns:1fr;}}
+.tl-card{border:1px solid var(--line-strong);border-top:2px solid var(--teal);padding:16px;border-radius:2px;background:var(--panel);}
+.tl-card .m{font-family:'IBM Plex Mono';font-size:11px;color:var(--teal);}
+.tl-card p{font-size:12.5px;color:var(--ink-dim);margin-top:8px;}
+
+.metrics-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:32px;}
+@media(max-width:800px){.metrics-grid{grid-template-columns:1fr;}}
+.metric-card{border:1px solid var(--line-strong);border-radius:3px;padding:22px;}
+.metric-card h4{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-family:'IBM Plex Mono';color:var(--teal);}
+.metric-card ul{margin:14px 0 0;padding-left:16px;color:var(--ink-dim);font-size:13px;}
+.metric-card li{margin-bottom:8px;}
+.metric-card .note{margin-top:14px;font-size:11px;color:var(--ink-faint);font-style:italic;}
+
+/* scalability */
+.scale-flow{display:flex;flex-direction:column;gap:0;align-items:center;margin-top:36px;}
+.scale-node{border:1px solid var(--line-strong);padding:12px 22px;border-radius:2px;font-family:'IBM Plex Mono';font-size:12.5px;background:var(--panel);}
+.scale-node.hi{border-color:var(--teal);color:var(--teal);}
+.scale-arrow-v{color:var(--ink-faint);padding:4px 0;}
+.scale-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:28px;max-width:640px;}
+
+/* team */
+.team-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:36px;align-items:start;}
+@media(max-width:1100px){.team-grid{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:640px){.team-grid{grid-template-columns:1fr 1fr;}}
+.team-card{border:1px solid var(--line-strong);border-radius:3px;padding:20px 16px;text-align:center;background:var(--panel);}
+.avatar{width:52px;height:52px;border-radius:50%;background:var(--panel-2);border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-family:'Space Grotesk';font-weight:600;color:var(--teal);font-size:15px;}
+.team-card h4{font-size:13.5px;line-height:1.3;}
+.team-card .role{font-size:11px;color:var(--teal);margin-top:6px;font-family:'IBM Plex Mono';letter-spacing:.02em;line-height:1.4;}
+.team-card .bio{font-size:11.5px;color:var(--ink-faint);margin-top:10px;line-height:1.5;}
+
+/* footer */
+footer{padding:48px 0;}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;}
+footer .foot-note{font-size:11.5px;color:var(--ink-faint);max-width:480px;}
+
+/* ---------- modal / investigation overlay ---------- */
+.overlay{position:fixed;inset:0;background:rgba(4,8,13,0.72);backdrop-filter:blur(4px);z-index:1000;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:36px 18px;}
+.overlay.show{display:flex;}
+.modal{width:100%;max-width:1080px;background:var(--bg-2);border:1px solid var(--line-strong);border-radius:4px;margin-bottom:40px;}
+.modal-head{position:sticky;top:0;background:var(--bg-2);border-bottom:1px solid var(--line);padding:22px 28px;display:flex;justify-content:space-between;align-items:flex-start;z-index:5;border-radius:4px 4px 0 0;}
+.modal-head .code{font-family:'IBM Plex Mono';font-size:11px;color:var(--teal);letter-spacing:.08em;}
+.modal-head h2{font-size:24px;margin-top:6px;}
+.modal-head .meta{font-size:12px;color:var(--ink-faint);margin-top:6px;}
+.modal-close{background:none;border:1px solid var(--line-strong);color:var(--ink-dim);width:34px;height:34px;border-radius:2px;font-size:16px;flex-shrink:0;}
+.modal-close:hover{border-color:var(--teal);color:var(--teal);}
+.modal-body{padding:28px;}
+.modal-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:28px;padding-bottom:0;}
+.mtab{padding:10px 14px;font-size:12.5px;color:var(--ink-faint);border-bottom:2px solid transparent;font-family:'IBM Plex Mono';}
+.mtab.active{color:var(--teal);border-color:var(--teal);}
+.mpane{display:none;}
+.mpane.active{display:block;}
+
+.bea-flow{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+@media(max-width:800px){.bea-flow{grid-template-columns:1fr 1fr;}}
+.bea-card{border:1px solid var(--line-strong);border-radius:3px;overflow:hidden;}
+.bea-viz{height:110px;position:relative;}
+.bea-viz .label{position:absolute;bottom:8px;left:10px;font-family:'IBM Plex Mono';font-size:9px;color:rgba(255,255,255,.75);letter-spacing:.05em;}
+.bea-body{padding:14px;}
+.bea-body .k{font-family:'IBM Plex Mono';font-size:10.5px;color:var(--teal);letter-spacing:.08em;}
+.bea-body p{font-size:12px;color:var(--ink-dim);margin-top:6px;}
+
+.cc-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;}
+@media(max-width:900px){.cc-grid{grid-template-columns:repeat(2,1fr);}}
+.cc-card{border:1px solid var(--line-strong);border-radius:3px;padding:16px;}
+.cc-card .t{font-size:11px;color:var(--ink-faint);font-family:'IBM Plex Mono';letter-spacing:.06em;text-transform:uppercase;}
+.cc-card .v{font-size:20px;margin-top:8px;font-family:'Space Grotesk';font-weight:600;}
+.cc-card .u{font-size:11px;color:var(--ink-faint);}
+
+.pressure-bar{margin-top:24px;border:1px solid var(--line-strong);border-radius:3px;padding:20px;}
+.pressure-track{height:8px;background:var(--panel-2);border-radius:4px;overflow:hidden;margin-top:14px;position:relative;}
+.pressure-fill{height:100%;background:linear-gradient(90deg,#3fae5c,var(--amber),var(--danger));}
+.pressure-labels{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-faint);margin-top:6px;font-family:'IBM Plex Mono';}
+
+.evidence-list{display:flex;flex-direction:column;gap:0;}
+.ev-item{border:1px solid var(--line);border-radius:2px;margin-bottom:-1px;}
+.ev-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;cursor:pointer;}
+.ev-head .l{display:flex;align-items:center;gap:12px;font-size:13.5px;}
+.ev-head .check{color:var(--teal);}
+.ev-body{display:none;padding:0 18px 16px 44px;font-size:12.5px;color:var(--ink-dim);}
+.ev-item.open .ev-body{display:block;}
+.ev-item.open .ev-head{border-bottom:1px solid var(--line);}
+
+.model-flow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:20px 0 26px;}
+.model-flow .mf-box{border:1px solid var(--line-strong);padding:10px 14px;border-radius:2px;font-family:'IBM Plex Mono';font-size:11.5px;color:var(--ink-dim);}
+.model-flow .mf-box.best{border-color:var(--teal);color:var(--teal);}
+.candidates{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;}
+.cand{border:1px solid var(--line);padding:8px 12px;font-family:'IBM Plex Mono';font-size:11.5px;color:var(--ink-faint);border-radius:2px;}
+
+.shap-wrap{max-width:640px;}
+.explain-text{border-left:2px solid var(--teal);padding:14px 18px;margin-top:20px;background:var(--panel);border-radius:2px;font-size:13px;color:var(--ink-dim);max-width:640px;}
+
+.hist-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px;}
+.hist-table th{text-align:left;font-family:'IBM Plex Mono';font-size:10.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;border-bottom:1px solid var(--line-strong);}
+.hist-table td{padding:10px;border-bottom:1px solid var(--line);color:var(--ink-dim);}
+.hist-table tr{cursor:pointer;}
+.hist-table tr:hover td{color:var(--ink);}
+.hist-table tr.sel td{color:var(--teal);}
+.hist-detail{margin-top:18px;border:1px solid var(--line-strong);border-radius:3px;padding:18px;font-size:13px;color:var(--ink-dim);}
+
+.intel-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
+@media(max-width:800px){.intel-grid{grid-template-columns:1fr;}}
+.intel-card{border:1px solid var(--line-strong);border-radius:3px;padding:18px;}
+.intel-card .k{font-family:'IBM Plex Mono';font-size:10.5px;color:var(--teal);letter-spacing:.07em;text-transform:uppercase;}
+.intel-card p{font-size:13px;margin-top:10px;color:var(--ink-dim);}
+.intel-card ul{margin:10px 0 0;padding-left:16px;font-size:13px;color:var(--ink-dim);}
+
+.disclaimer{font-size:11.5px;color:var(--ink-faint);font-style:italic;margin-top:10px;}
+
+/* compare modal */
+.cmp-select{display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap;}
+.cmp-btn{border:1px solid var(--line-strong);padding:9px 14px;font-size:12.5px;border-radius:2px;color:var(--ink-dim);background:var(--panel);}
+.cmp-btn.active{border-color:var(--teal);color:var(--teal);}
+.cmp-table{width:100%;border-collapse:collapse;font-size:13px;}
+.cmp-table th,.cmp-table td{padding:12px;border-bottom:1px solid var(--line);text-align:left;}
+.cmp-table th{font-family:'IBM Plex Mono';font-size:11px;color:var(--teal);text-transform:uppercase;letter-spacing:.05em;}
+.cmp-table td.label{color:var(--ink-faint);font-family:'IBM Plex Mono';font-size:11.5px;}
+
+.scroll-x{overflow-x:auto;}
+@media(max-width:700px){.hist-table{min-width:640px;}.cmp-table{min-width:560px;}}
+</style>
+</head>
+<body>
+
+<!-- ============ NAV ============ -->
+<nav id="nav">
+  <div class="wrap inner">
+    <div class="brand"><span class="dot"></span> CLIMATE BLACK BOX</div>
+    <ul>
+      <li><a class="navlink" href="#hero">Overview</a></li>
+      <li><a class="navlink" href="#explore">Explore</a></li>
+      <li><a class="navlink" href="#interventions">Interventions</a></li>
+      <li><a class="navlink" href="#data">Climate Data</a></li>
+      <li><a class="navlink" href="#methodology">Methodology</a></li>
+      <li><a class="navlink" href="#pilot">Pilot</a></li>
+      <li><a class="navlink" href="#about">About</a></li>
+    </ul>
+    <a href="#explore" class="cta">Explore Platform</a>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<section id="hero" style="border-bottom:none;padding:0;">
+  <canvas id="heroCanvas"></canvas>
+  <div class="hero-veil"></div>
+  <div class="hero-badge mono">SENTINEL-1 · SENTINEL-2<br>DHAKA PILOT AOI · ILLUSTRATIVE SCENE</div>
+
+  <div class="stream-rail in" id="railIn">
+    <div class="rail-head">Incoming Evidence</div>
+    <div class="rail-item">Sentinel-1</div>
+    <div class="rail-item">Sentinel-2</div>
+    <div class="rail-item">CHIRPS Rainfall</div>
+    <div class="rail-item">DEM Terrain</div>
+    <div class="rail-item">OpenStreetMap</div>
+    <div class="rail-item">Historical Events</div>
+  </div>
+  <div class="stream-rail out" id="railOut">
+    <div class="rail-head">Outgoing Intelligence</div>
+    <div class="rail-item">Observed Response</div>
+    <div class="rail-item">AI Assessment</div>
+    <div class="rail-item">Explainability</div>
+    <div class="rail-item">Historical Comparison</div>
+    <div class="rail-item">Intervention Insight</div>
+  </div>
+  <div class="scan-label" id="scanLabelA">SENTINEL-1</div>
+  <div class="scan-label" id="scanLabelB">SENTINEL-2</div>
+  <div class="scan-label aoi" id="scanLabelAOI">INTERVENTION AOI</div>
+
+  <div class="hero-content">
+    <div class="wrap">
+      <div class="hero-kicker">Innovate4Cities 2026 · An AI-Powered Flood-Intervention Forensic System</div>
+      <h1 class="hero-title">CLIMATE <span>BLACK BOX</span></h1>
+      <p class="hero-tagline">Turning climate data into actionable urban resilience.</p>
+      <p class="hero-sub">Investigate what happened. Understand why. Build more resilient cities. An intervention-aware climate intelligence platform that reconstructs climate-event evidence, explains observed responses, and helps cities learn from resilience interventions.</p>
+      <div class="hero-ctas">
+        <a href="#explore" class="btn-primary">Explore the City</a>
+        <a href="#pipeline" class="btn-ghost">How It Works</a>
+      </div>
+    </div>
+  </div>
+  <div class="hero-scroll">Scroll — Satellites Observe · Black Box Analyzes · City Responds</div>
+</section>
+
+<div class="q-strip">
+  <div class="track">
+    <span>→</span>WHAT HAPPENED?
+    <span>→</span>WHERE DID IT HAPPEN?
+    <span>→</span>HOW DID THE INTERVENTION RESPOND?
+    <span>→</span>WHAT FACTORS MAY HAVE CONTRIBUTED?
+    <span>→</span>WHAT EVIDENCE SUPPORTS THE ASSESSMENT?
+    <span>→</span>HOW DOES IT COMPARE WITH HISTORY?
+    <span>→</span>WHAT SHOULD THE CITY LEARN?
+    <span>→</span>WHAT HAPPENED?
+    <span>→</span>WHERE DID IT HAPPEN?
+    <span>→</span>HOW DID THE INTERVENTION RESPOND?
+    <span>→</span>WHAT FACTORS MAY HAVE CONTRIBUTED?
+    <span>→</span>WHAT EVIDENCE SUPPORTS THE ASSESSMENT?
+    <span>→</span>HOW DOES IT COMPARE WITH HISTORY?
+    <span>→</span>WHAT SHOULD THE CITY LEARN?
+  </div>
+</div>
+
+<!-- ============ SDG ============ -->
+<section id="sdg">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Why This Matters</span>
+      <h2>Built primarily for Sustainable Cities — with Climate Action as a direct outcome</h2>
+      <p>Climate Black Box is designed first to strengthen urban resilience to water-related hazards, with climate adaptation capacity as a direct, supporting outcome.</p>
+    </div>
+
+    <div class="sdg-flow">
+      <div class="sdg-node dim"><div class="sdg-chip" style="width:48px;height:48px;font-size:14px;">SAT</div><div class="label">Satellites</div><span class="arrow">→</span></div>
+      <div class="sdg-node"><div class="sdg-chip" style="background:var(--sdg13);width:48px;height:48px;font-size:16px;">13</div><div class="label">SDG 13<br>Climate Action</div><span class="arrow">→</span></div>
+      <div class="sdg-node dim"><div class="sdg-chip" style="width:48px;height:48px;font-size:16px;">⬛</div><div class="label">Climate Black Box</div><span class="arrow">→</span></div>
+      <div class="sdg-node dim"><div class="sdg-chip" style="width:48px;height:48px;font-size:16px;">🏙</div><div class="label">Colorful 3D City</div><span class="arrow">→</span></div>
+      <div class="sdg-node"><div class="sdg-chip" style="background:var(--sdg11);width:84px;height:84px;font-size:28px;box-shadow:0 0 32px rgba(253,157,36,0.45);">11</div><div class="label" style="color:var(--sdg11);font-weight:600;">SDG 11 — PRIMARY<br>Sustainable Cities</div></div>
+    </div>
+
+    <div class="sdg-cards">
+      <div class="sdg-card primary" style="padding:38px;">
+        <div class="num" style="font-size:13px;">Primary · SDG 11</div>
+        <h3 style="font-size:27px;">Sustainable Cities and Communities</h3>
+        <div class="target">Target 11.5</div>
+        <p style="font-size:14.5px;">Reducing the impact of water-related disasters and strengthening the resilience of urban infrastructure and communities to flooding and extreme rainfall events. This is the primary goal Climate Black Box is built around.</p>
+      </div>
+      <div class="sdg-card secondary">
+        <div class="num">Supporting · SDG 13</div>
+        <h3>Climate Action</h3>
+        <div class="target">Target 13.1</div>
+        <p>Strengthening resilience and adaptive capacity to climate-related hazards by making the performance of resilience interventions observable and explainable.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PIPELINE ============ -->
+<section id="pipeline">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">The Investigation Workflow</span>
+      <h2>From Observation to Investigation</h2>
+      <p>Climate Black Box is not a flood-prediction dashboard — it's an AI-powered flood-intervention forensic system. Every intervention is investigated the same way: observe, reconstruct, analyze, explain, compare, act.</p>
+    </div>
+    <div class="pipeline">
+      <div class="pl-step"><div class="n">01 · OBSERVE</div><h4>Satellite + climate data</h4><p>Sentinel-1/2 and CHIRPS rainfall gathered over the intervention's area of interest.</p></div>
+      <div class="pl-step"><div class="n">02 · RECONSTRUCT</div><h4>Build the event picture</h4><p>Rainfall, terrain and surface-water signals aligned in space and time.</p></div>
+      <div class="pl-step"><div class="n">03 · ANALYZE</div><h4>AI + geospatial analysis</h4><p>Candidate models estimate flood pressure from the assembled evidence.</p></div>
+      <div class="pl-step"><div class="n">04 · EXPLAIN</div><h4>Identify contributing factors</h4><p>Explainable AI surfaces which signals drove the assessment.</p></div>
+      <div class="pl-step"><div class="n">05 · COMPARE</div><h4>Learn from historical events</h4><p>Current conditions set against the historical event database.</p></div>
+      <div class="pl-step"><div class="n">06 · ACT</div><h4>Intervention-aware insight</h4><p>Findings packaged as decision support, not a verdict.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DHAKA PILOT BANNER ============ -->
+<section class="tight">
+  <div class="wrap">
+    <div class="pilot-banner">
+      <div class="left">
+        <div class="pin">◎</div>
+        <div>
+          <h4>Dhaka Pilot <span class="tag proto" style="margin-left:8px;">Pilot Integration</span></h4>
+          <p>Dhaka, Bangladesh — demonstration case study for the connected Hatirjheel–Begunbari–Rampura drainage system.</p>
+        </div>
+      </div>
+      <p style="max-width:320px;font-size:12.5px;color:var(--ink-faint);margin:0;">Designed to scale across cities and climate-resilience interventions beyond this pilot.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EXPLORE ============ -->
+<section id="explore">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">City Explorer</span>
+      <h2>Explore Dhaka's climate-resilience system</h2>
+      <p>Toggle geospatial layers and select an intervention to open its investigation dashboard.</p>
+    </div>
+    <div class="explorer-grid">
+      <div class="layer-panel">
+        <h4>Map Layers</h4>
+        <div id="layerList"></div>
+      </div>
+      <div class="map-frame">
+        <span class="tag proto map-tag">Prototype Map · Illustrative Geometry</span>
+        <div id="mapSvgHolder"></div>
+        <div class="map-legend">◎ Intervention &nbsp; ▤ AOI &nbsp; ▬ Drainage Path</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ INTERVENTIONS ============ -->
+<section id="interventions">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Three Connected Components</span>
+      <h2>The Hatirjheel–Begunbari–Rampura system</h2>
+      <p>Projects A, B and C are not independent sites — they are sequential components of one stormwater management system.</p>
+    </div>
+    <div class="system-flow">
+      <div class="sf-node">RAINFALL</div><div class="sf-arrow">→</div>
+      <div class="sf-node">A · HATIRJHEEL RETENTION</div><div class="sf-arrow">→</div>
+      <div class="sf-node">B · BEGUNBARI DRAINAGE</div><div class="sf-arrow">→</div>
+      <div class="sf-node">C · RAMPURA OUTFALL</div><div class="sf-arrow">→</div>
+      <div class="sf-node">DOWNSTREAM SYSTEM</div>
+    </div>
+    <div class="int-grid" id="intGrid"></div>
+    <div class="compare-cta">
+      <button class="btn-ghost" onclick="openCompare()">Compare Interventions</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DATA EXPLORER ============ -->
+<section id="data">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Climate &amp; Geospatial Evidence</span>
+      <h2>Data &amp; Methodology</h2>
+      <p>Open data. Transparent pipeline. Explainable AI.</p>
+    </div>
+    <div class="ds-grid" id="dsGrid"></div>
+  </div>
+</section>
+
+<!-- ============ METHODOLOGY ============ -->
+<section id="methodology">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Interactive Methodology</span>
+      <h2>How an assessment is produced</h2>
+      <p>Click a stage to see what happens at that step of the pipeline.</p>
+    </div>
+    <div class="meth-diagram" id="methDiagram"></div>
+    <div class="meth-detail" id="methDetail">Select a stage above to see its description.</div>
+
+    <div class="section-head" style="margin-top:64px;">
+      <span class="eyebrow">System Architecture</span>
+      <h2>Built to plug into a real backend</h2>
+      <p>The frontend already speaks to a service layer. Today that layer returns curated mock data; tomorrow it calls the live pipeline below.</p>
+    </div>
+    <div class="arch-row">
+      <div class="arch-box now">DATA SOURCES</div><div class="arch-arrow">→</div>
+      <div class="arch-box now">INGESTION</div><div class="arch-arrow">→</div>
+      <div class="arch-box future">GEOSPATIAL PROCESSING</div><div class="arch-arrow">→</div>
+      <div class="arch-box future">FEATURE ENGINEERING</div><div class="arch-arrow">→</div>
+      <div class="arch-box future">ML MODEL</div><div class="arch-arrow">→</div>
+      <div class="arch-box future">XAI</div><div class="arch-arrow">→</div>
+      <div class="arch-box future">API</div><div class="arch-arrow">→</div>
+      <div class="arch-box now">WEB PLATFORM</div>
+    </div>
+    <div style="display:flex;gap:18px;margin-top:16px;">
+      <span class="tag proto">■ Frontend Prototype (this build)</span>
+      <span class="tag warn">■ Pilot Integration (future)</span>
+    </div>
+
+    <div class="pillars" style="margin-top:56px;">
+      <div class="pillar"><div class="ic">◈</div><h4>Open Data</h4><p>Built on open and open-access climate and geospatial sources — Sentinel-1/2, CHIRPS, DEM and OpenStreetMap.</p></div>
+      <div class="pillar"><div class="ic">◈</div><h4>Transparent Pipeline</h4><p>A modular, reproducible processing workflow from raw observation to assessment, with each stage inspectable.</p></div>
+      <div class="pillar"><div class="ic">◈</div><h4>Explainable AI</h4><p>Every assessment is accompanied by interpretable contributing factors, not a black-box score alone.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PILOT ============ -->
+<section id="pilot">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Roadmap</span>
+      <h2>6-Month Pilot</h2>
+      <p>A staged plan to move from this frontend prototype to a validated pilot integration.</p>
+    </div>
+    <div class="timeline" id="pilotTimeline"></div>
+
+    <div class="section-head" style="margin-top:64px;">
+      <span class="eyebrow">Evaluation</span>
+      <h2>Pilot Success Metrics</h2>
+    </div>
+    <div class="metrics-grid" id="metricsGrid"></div>
+  </div>
+</section>
+
+<!-- ============ SCALABILITY ============ -->
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Beyond Dhaka</span>
+      <h2>Built for one city. Designed for many.</h2>
+    </div>
+    <div class="scale-flow">
+      <div class="scale-node hi">DHAKA PILOT</div><div class="scale-arrow-v">↓</div>
+      <div class="scale-node">INTERVENTION VALIDATION</div><div class="scale-arrow-v">↓</div>
+      <div class="scale-node">FRAMEWORK REPLICATION</div><div class="scale-arrow-v">↓</div>
+      <div class="scale-node">NEW CITY</div><div class="scale-arrow-v">↓</div>
+      <div class="scale-node">NEW INTERVENTIONS</div><div class="scale-arrow-v">↓</div>
+      <div class="scale-node hi">CITY-SCALE CLIMATE INTELLIGENCE</div>
+    </div>
+    <div class="scale-tags">
+      <span class="tag">Retention basins</span><span class="tag">Drainage systems</span><span class="tag">Outfalls</span>
+      <span class="tag">Wetlands</span><span class="tag">Flood barriers</span><span class="tag">Green infrastructure</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TEAM / ABOUT ============ -->
+<section id="about">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Team</span>
+      <h2>Who's behind Climate Black Box</h2>
+    </div>
+    <div class="team-grid" id="teamGrid"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="brand" style="display:flex;align-items:center;gap:10px;"><span class="dot"></span> CLIMATE BLACK BOX</div>
+    <p class="foot-note">Frontend prototype built for Innovate4Cities Hackathon 2026. All data, model outputs, and results shown are illustrative mock data unless otherwise stated, and do not represent validated measurements, partnerships, or model performance.</p>
+  </div>
+</footer>
+
+<!-- ============ INVESTIGATION MODAL ============ -->
+<div class="overlay" id="invOverlay">
+  <div class="modal" id="invModal"></div>
+</div>
+
+<!-- ============ COMPARE MODAL ============ -->
+<div class="overlay" id="cmpOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="code">COMPARE INTERVENTIONS</div>
+        <h2>Side-by-side comparison</h2>
+        <div class="meta">Select any two components of the connected system.</div>
+      </div>
+      <button class="modal-close" onclick="closeOverlay('cmpOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="cmp-select" id="cmpSelect"></div>
+      <div class="scroll-x"><table class="cmp-table" id="cmpTable"></table></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   MOCK DATA LAYER
+   In a production build, each of these constants would live in its own
+   module (/data/interventions.ts, /data/climate.ts, /data/historicalEvents.ts,
+   /data/ai.ts, /data/evidence.ts, /data/methodology.ts) and be fetched
+   through a service layer that can later be swapped for real API calls.
+   ========================================================================= */
+
+const INTERVENTIONS = [
+  {
+    id:'A', code:'PROJECT A', name:'Hatirjheel Retention Basin',
+    type:'Retention Basin', fn:'Stormwater retention',
+    location:'Hatirjheel, Dhaka', aoi:'2.4 km²',
+    role:'Upstream node — retains and attenuates stormwater before it reaches the Begunbari channel.',
+    connected:'Upstream component of the Hatirjheel–Begunbari–Rampura system.',
+    condition:{rain24:'38 mm',rain72:'96 mm',rain7:'214 mm',waterChange:'+18%',flood:'Localized, within basin AOI',elevation:'4–7 m',exposure:'Low — mostly open water / park'},
+    pressure:{level:'MODERATE',pct:58,confidence:74},
+    performance:{status:'UNDERPERFORMING',note:'Basin water level rose faster than the prototype framework\'s expected retention curve for this rainfall intensity.'},
+    shap:[{f:'72h Rainfall',v:88},{f:'Flood Extent',v:66},{f:'Water-area Change',v:52},{f:'Elevation',v:34},{f:'Urban Exposure',v:20},{f:'Slope',v:12}],
+    events:[
+      {date:'2025-07-14',rain:'182 mm/72h',extent:'1.1 km²',response:'Elevated',severity:'HIGH',data:'Complete'},
+      {date:'2024-08-02',rain:'121 mm/72h',extent:'0.7 km²',response:'Moderate',severity:'MODERATE',data:'Complete'},
+      {date:'2023-06-29',rain:'95 mm/72h',extent:'0.4 km²',response:'Low',severity:'LOW',data:'Partial'},
+      {date:'2022-07-20',rain:'156 mm/72h',extent:'0.9 km²',response:'Elevated',severity:'HIGH',data:'Complete'}
+    ]
+  },
+  {
+    id:'B', code:'PROJECT B', name:'Begunbari Khal Drainage System',
+    type:'Drainage Channel', fn:'Stormwater conveyance / drainage',
+    location:'Begunbari, Dhaka', aoi:'1.8 km²',
+    role:'Mid-system link — conveys stormwater released from Hatirjheel toward the Rampura outfall.',
+    connected:'Mid-system conveyance component of the Hatirjheel–Begunbari–Rampura system.',
+    condition:{rain24:'41 mm',rain72:'104 mm',rain7:'228 mm',waterChange:'+24%',flood:'Channel-adjacent, moderate spread',elevation:'3–6 m',exposure:'Moderate — mixed residential / roads'},
+    pressure:{level:'MODERATE',pct:63,confidence:71},
+    performance:{status:'EFFECTIVE',note:'Observed conveyance kept pace with inflow from Hatirjheel; channel-adjacent flooding stayed within the prototype framework\'s expected range.'},
+    shap:[{f:'72h Rainfall',v:82},{f:'Flood Extent',v:70},{f:'Water-area Change',v:58},{f:'Urban Exposure',v:41},{f:'Elevation',v:29},{f:'Slope',v:15}],
+    events:[
+      {date:'2025-07-14',rain:'182 mm/72h',extent:'0.9 km²',response:'Elevated',severity:'HIGH',data:'Complete'},
+      {date:'2024-08-02',rain:'121 mm/72h',extent:'0.6 km²',response:'Moderate',severity:'MODERATE',data:'Complete'},
+      {date:'2023-06-29',rain:'95 mm/72h',extent:'0.3 km²',response:'Low',severity:'LOW',data:'Partial'},
+      {date:'2022-07-20',rain:'156 mm/72h',extent:'0.8 km²',response:'Elevated',severity:'HIGH',data:'Complete'}
+    ]
+  },
+  {
+    id:'C', code:'PROJECT C', name:'Rampura Outfall + Regulator/Pumping',
+    type:'Outfall & Pumping Station', fn:'Controlled stormwater discharge',
+    location:'Rampura, Dhaka', aoi:'1.1 km²',
+    role:'Downstream node — regulates and pumps stormwater out of the system into the wider drainage network.',
+    connected:'Downstream discharge component of the Hatirjheel–Begunbari–Rampura system.',
+    condition:{rain24:'36 mm',rain72:'91 mm',rain7:'201 mm',waterChange:'+12%',flood:'Contained near outfall structure',elevation:'2–4 m',exposure:'High — dense urban infrastructure'},
+    pressure:{level:'HIGH',pct:76,confidence:69},
+    performance:{status:'SEVERELY UNDERPERFORMING',note:'Discharge near the outfall lagged well behind upstream inflow during peak rainfall, consistent with a regulator/pumping capacity constraint under the prototype framework.'},
+    shap:[{f:'72h Rainfall',v:79},{f:'Flood Extent',v:74},{f:'Elevation',v:61},{f:'Water-area Change',v:47},{f:'Urban Exposure',v:55},{f:'Slope',v:18}],
+    events:[
+      {date:'2025-07-14',rain:'182 mm/72h',extent:'0.6 km²',response:'High',severity:'HIGH',data:'Complete'},
+      {date:'2024-08-02',rain:'121 mm/72h',extent:'0.4 km²',response:'Moderate',severity:'MODERATE',data:'Complete'},
+      {date:'2023-06-29',rain:'95 mm/72h',extent:'0.2 km²',response:'Low',severity:'LOW',data:'Partial'},
+      {date:'2022-07-20',rain:'156 mm/72h',extent:'0.5 km²',response:'High',severity:'HIGH',data:'Complete'}
+    ]
+  }
+];
+
+const DATA_SOURCES = [
+  {name:'Sentinel-1',role:'Radar-based surface / flood response',params:['VV polarization','VH polarization','Temporal change'],status:'Pilot Integration'},
+  {name:'Sentinel-2',role:'Optical water / land observation',params:['NDWI / MNDWI-style water indicators','Water extent','Land–water change'],status:'Pilot Integration'},
+  {name:'CHIRPS',role:'Rainfall estimation',params:['24h rainfall','72h rainfall','7-day rainfall','Rainfall anomaly'],status:'Pilot Integration'},
+  {name:'DEM',role:'Terrain characterization',params:['Elevation','Slope'],status:'Pilot Integration'},
+  {name:'OpenStreetMap',role:'Urban context',params:['Buildings','Roads','Infrastructure','Drainage-related context'],status:'Pilot Integration'}
+];
+
+const METHOD_STAGES = [
+  {name:'Intervention',desc:'The investigation begins with a defined climate-resilience intervention — a retention basin, drainage channel, or outfall.'},
+  {name:'Area of Interest',desc:'A geospatial AOI is defined around the intervention to bound all subsequent data collection.'},
+  {name:'Multi-Source Data',desc:'Satellite, rainfall, terrain, and urban infrastructure data are gathered for the AOI.'},
+  {name:'Quality Control',desc:'Cloud cover, radar noise, and data gaps are flagged before use.'},
+  {name:'Spatial / Temporal Alignment',desc:'All sources are reprojected and time-aligned to a common reference frame.'},
+  {name:'Feature Engineering',desc:'Derived indicators — water-area change, rainfall anomaly, exposure — are computed.'},
+  {name:'Historical Event Database',desc:'Engineered features are logged against known historical climate events for the AOI.'},
+  {name:'Candidate ML Models',desc:'Multiple models (logistic regression, random forest, XGBoost) are trained on available history.'},
+  {name:'Model Validation',desc:'Candidates are evaluated against held-out historical events to select the best validated model.'},
+  {name:'Explainable AI',desc:'SHAP-style attribution identifies which features most influenced a given assessment.'},
+  {name:'Historical Comparison',desc:'The current assessment is set alongside comparable historical events.'},
+  {name:'Intervention-Aware Assessment',desc:'Findings are synthesized into an assessment scoped to the specific intervention.'},
+  {name:'Decision Support',desc:'The assessment is packaged as monitoring guidance — not an automated decision.'}
+];
+
+const PILOT_MONTHS = [
+  {m:'Month 1',t:'Intervention + stakeholder validation'},
+  {m:'Month 2',t:'Multi-source geospatial pipeline'},
+  {m:'Month 3',t:'Historical event database + candidate models'},
+  {m:'Month 4',t:'XAI + dashboard integration'},
+  {m:'Month 5',t:'Technical + stakeholder testing'},
+  {m:'Month 6',t:'Evaluation + scale-up decision'}
+];
+
+const METRICS = [
+  {title:'Technical',items:['Model performance','Flood-condition agreement','Data pipeline reliability','Processing time']},
+  {title:'Product',items:['Usability','User understanding','Task completion']},
+  {title:'Pilot',items:['Intervention coverage','Historical comparison capability','Stakeholder validation','Scale-up readiness']}
+];
+
+const TEAM = [
+  {name:'Faria Islam Sara', role:'Project Lead, Urban Climate Resilience Strategist & GIS/Remote Sensing Engineer', bio:'Overall project direction, urban resilience framework, SDG alignment, intervention analysis, GIS, Sentinel-1/2, flood/water mapping.'},
+  {name:'MD Habibur Rahman Hasib', role:'Climate & Geospatial Data Engineer', bio:'CHIRPS, DEM, OSM, historical events, data cleaning, preprocessing, spatial-temporal alignment, feature dataset.'},
+  {name:'Rakibul Hasan', role:'AI/ML & Explainable AI Engineer', bio:'Feature engineering, model development and comparison, validation, XGBoost/Random Forest/Logistic Regression, SHAP/XAI.'},
+  {name:'Rabbi Sadnan Khan', role:'Full-Stack & Backend Engineer', bio:'Backend architecture, APIs, database, data services, integration between the ML/GIS pipeline and the platform.'},
+  {name:'Md Maruf Hossain', role:'Frontend, 3D Visualization & Product Engineer', bio:'Frontend, 3D city and satellite visualization, dashboard, UX/UI, interaction design.'}
+];
+
+const LAYERS = ['Interventions','Water','Flood Extent','Roads','Buildings','Elevation','Rainfall','Satellite'];
+
+/* =========================================================================
+   RENDER: static content-driven sections
+   ========================================================================= */
+
+// Interventions grid
+document.getElementById('intGrid').innerHTML = INTERVENTIONS.map(iv => `
+  <div class="int-card" onclick="openInvestigation('${iv.id}')">
+    <div class="code">${iv.code}</div>
+    <h3>${iv.name}</h3>
+    <div class="fn">${iv.fn}</div>
+    <div class="desc">${iv.role}</div>
+    <div class="go">Open Investigation →</div>
+  </div>
+`).join('');
+
+// Data sources grid
+document.getElementById('dsGrid').innerHTML = DATA_SOURCES.map(d => `
+  <div class="ds-card">
+    <h4>${d.name}</h4>
+    <div class="role">${d.role}</div>
+    <ul>${d.params.map(p=>`<li>${p}</li>`).join('')}</ul>
+    <div class="status"><span class="tag proto">${d.status}</span></div>
+  </div>
+`).join('');
+
+// Methodology diagram
+document.getElementById('methDiagram').innerHTML = METHOD_STAGES.map((s,i) => `
+  <div class="meth-stage" data-i="${i}" onclick="showMethStage(${i})">
+    <span class="idx mono">${String(i+1).padStart(2,'0')}</span>
+    <span class="name">${s.name}</span>
+  </div>
+`).join('');
+function showMethStage(i){
+  document.querySelectorAll('.meth-stage').forEach(el=>el.classList.remove('active'));
+  document.querySelector(`.meth-stage[data-i="${i}"]`).classList.add('active');
+  document.getElementById('methDetail').textContent = METHOD_STAGES[i].desc;
+}
+
+// Pilot timeline
+document.getElementById('pilotTimeline').innerHTML = PILOT_MONTHS.map(p => `
+  <div class="tl-card"><div class="m">${p.m}</div><p>${p.t}</p></div>
+`).join('');
+
+// Metrics
+document.getElementById('metricsGrid').innerHTML = METRICS.map(m => `
+  <div class="metric-card">
+    <h4>${m.title}</h4>
+    <ul>${m.items.map(i=>`<li>${i}</li>`).join('')}</ul>
+    <div class="note">Targets to be established through pilot validation.</div>
+  </div>
+`).join('');
+
+// Team
+document.getElementById('teamGrid').innerHTML = TEAM.map((t,i) => {
+  const initials = t.name ? t.name.split(' ').map(w=>w[0]).slice(0,2).join('') : (i+1);
+  return `
+  <div class="team-card">
+    <div class="avatar">${initials}</div>
+    <h4>${t.name || 'Add Name'}</h4>
+    <div class="role">${t.role}</div>
+    <div class="bio">${t.bio}</div>
+  </div>
+`;
+}).join('');
+
+// Layer toggles
+const layerState = {};
+LAYERS.forEach(l => layerState[l] = true);
+document.getElementById('layerList').innerHTML = LAYERS.map(l => `
+  <div class="layer-row">
+    <span>${l}</span>
+    <div class="switch on" data-layer="${l}" onclick="toggleLayer(this,'${l}')"></div>
+  </div>
+`).join('');
+function toggleLayer(el,layer){
+  el.classList.toggle('on');
+  layerState[layer] = el.classList.contains('on');
+  const group = document.getElementById('layer-'+layer.replace(/\\s/g,''));
+  if(group) group.style.display = layerState[layer] ? '' : 'none';
+}
+
+/* =========================================================================
+   MAP (stylized SVG — illustrative geometry, not a real basemap tile set)
+   ========================================================================= */
+function buildMapSvg(){
+  const w=760,h=520;
+  let svg = `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">`;
+  // background
+  svg += `<rect width="${w}" height="${h}" fill="#081019"/>`;
+  // grid layer (satellite scan feel)
+  svg += `<g id="layer-Satellite" opacity="0.35">`;
+  for(let x=0;x<=w;x+=40) svg+=`<line x1="${x}" y1="0" x2="${x}" y2="${h}" stroke="#123047" stroke-width="1"/>`;
+  for(let y=0;y<=h;y+=40) svg+=`<line x1="0" y1="${y}" x2="${w}" y2="${y}" stroke="#123047" stroke-width="1"/>`;
+  svg += `</g>`;
+  // elevation shading
+  svg += `<g id="layer-Elevation" opacity="0.5">
+    <ellipse cx="580" cy="140" rx="220" ry="140" fill="#1b3a2e"/>
+    <ellipse cx="180" cy="420" rx="200" ry="120" fill="#22261a"/>
+  </g>`;
+  // rainfall overlay
+  svg += `<g id="layer-Rainfall" opacity="0.3">
+    <circle cx="420" cy="200" r="160" fill="#2b5f8a"/>
+  </g>`;
+  // buildings
+  svg += `<g id="layer-Buildings" fill="#16222f" stroke="#223244">`;
+  const rand = (seed)=>{let x=Math.sin(seed)*10000;return x-Math.floor(x);};
+  let s=1;
+  for(let i=0;i<70;i++){
+    const x = 40 + rand(s++)*(w-80);
+    const y = 40 + rand(s++)*(h-80);
+    const bw = 8+rand(s++)*18;
+    const bh = 8+rand(s++)*18;
+    svg += `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="1"/>`;
+  }
+  svg += `</g>`;
+  // roads
+  svg += `<g id="layer-Roads" stroke="#2b4256" stroke-width="3" fill="none">
+    <path d="M20,460 C200,420 300,380 380,300 C460,220 560,160 740,120"/>
+    <path d="M60,40 C180,140 260,220 340,320 C400,400 480,440 720,470"/>
+    <path d="M20,260 L740,260"/>
+  </g>`;
+  // water / drainage path (Hatirjheel -> Begunbari -> Rampura)
+  svg += `<g id="layer-Water" fill="none" stroke="#2fd4c0" stroke-width="5" opacity="0.85">
+    <path id="drainPath" d="M240,150 C300,190 330,230 360,260 C400,300 460,320 560,350"/>
+  </g>`;
+  // flood extent
+  svg += `<g id="layer-FloodExtent" opacity="0.45">
+    <ellipse cx="245" cy="150" rx="55" ry="40" fill="#e2574c"/>
+    <ellipse cx="360" cy="262" rx="48" ry="34" fill="#f2b134"/>
+    <ellipse cx="560" cy="350" rx="42" ry="30" fill="#e2574c"/>
+  </g>`;
+  // interventions AOIs + pins
+  const pins = [
+    {id:'A',x:240,y:150,name:'Hatirjheel'},
+    {id:'B',x:360,y:262,name:'Begunbari'},
+    {id:'C',x:560,y:350,name:'Rampura'}
+  ];
+  svg += `<g id="layer-Interventions">`;
+  pins.forEach(p=>{
+    svg += `<rect x="${p.x-40}" y="${p.y-40}" width="80" height="80" fill="none" stroke="#2fd4c0" stroke-dasharray="4 3" opacity="0.5"/>`;
+    svg += `<g class="proj-pin" onclick="openInvestigation('${p.id}')">
+      <circle class="pulse" cx="${p.x}" cy="${p.y}" r="9" fill="#2fd4c0" opacity="0.5"/>
+      <circle cx="${p.x}" cy="${p.y}" r="8" fill="#04110f" stroke="#2fd4c0" stroke-width="2"/>
+      <text x="${p.x}" y="${p.y+4}" text-anchor="middle" font-weight="700">${p.id}</text>
+      <text x="${p.x}" y="${p.y+22}" text-anchor="middle" fill="#93a7b8">${p.name}</text>
+    </g>`;
+  });
+  svg += `</g>`;
+  svg += `</svg>`;
+  return svg;
+}
+document.getElementById('mapSvgHolder').innerHTML = buildMapSvg();
+
+/* =========================================================================
+   INVESTIGATION MODAL
+   ========================================================================= */
+function openOverlay(id){ document.getElementById(id).classList.add('show'); document.body.style.overflow='hidden'; }
+function closeOverlay(id){ document.getElementById(id).classList.remove('show'); document.body.style.overflow=''; }
+
+let activeShapChart = null;
+
+function perfClass(status){
+  if(status==='EFFECTIVE') return 'effective';
+  if(status==='UNDERPERFORMING') return 'underperforming';
+  if(status==='SEVERELY UNDERPERFORMING') return 'severe';
+  return 'failed';
+}
+
+function bea(iv){
+  return [
+    {k:'BEFORE',color:'#1b3a2e',label:'Baseline optical composite (illustrative)',txt:`Baseline surface-water extent and vegetation cover across the ${iv.name} AOI prior to the event.`},
+    {k:'EVENT',color:'#2b5f8a',label:'CHIRPS rainfall accumulation (illustrative)',txt:`Rainfall accumulation of ${iv.condition.rain72} over 72 hours across the AOI.`},
+    {k:'OBSERVED RESPONSE',color:'#f2b134',label:'Sentinel-1/2 change composite (illustrative)',txt:`Surface-water area change of ${iv.condition.waterChange}, concentrated near ${iv.type.toLowerCase()} infrastructure.`},
+    {k:'AFTER',color:'#3f7e44',label:'Post-event optical composite (illustrative)',txt:`Condition following the event — recovery, persistence or change relative to baseline is tracked here.`}
+  ];
+}
+
+function openInvestigation(id){
+  const iv = INTERVENTIONS.find(x=>x.id===id);
+  const modal = document.getElementById('invModal');
+  modal.innerHTML = `
+    <div class="modal-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:8px;">Intervention Investigation</div>
+        <div class="code">${iv.code} · ${iv.performance ? iv.performance.status : ''}</div>
+        <h2>${iv.name}</h2>
+        <div class="meta">${iv.type} · ${iv.location} · AOI ${iv.aoi} &nbsp;·&nbsp; ${iv.connected}</div>
+      </div>
+      <button class="modal-close" onclick="closeOverlay('invOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-tabs" id="mtabs">
+        ${['Overview','Before → Event → After','Current Condition','Evidence','AI Assessment','Explainable AI','Historical Comparison','Intervention Intelligence']
+          .map((t,i)=>`<div class="mtab ${i===0?'active':''}" data-i="${i}" onclick="switchTab(${i})">${t}</div>`).join('')}
+      </div>
+
+      <div class="mpane active" data-p="0">
+        <p style="max-width:640px;color:var(--ink-dim);font-size:14px;">${iv.role}</p>
+        <div class="ds-grid" style="grid-template-columns:repeat(2,1fr);margin-top:24px;">
+          <div class="ds-card"><h4>Function</h4><p style="color:var(--ink-dim);font-size:13px;margin-top:8px;">${iv.fn}</p></div>
+          <div class="ds-card"><h4>Connected System</h4><p style="color:var(--ink-dim);font-size:13px;margin-top:8px;">${iv.connected}</p></div>
+        </div>
+        <div class="map-frame" style="margin-top:24px;min-height:320px;">
+          <span class="tag proto map-tag">AOI View · Illustrative</span>
+          ${buildMiniMap(iv.id)}
+        </div>
+      </div>
+
+      <div class="mpane" data-p="1">
+        <div class="bea-flow">
+          ${bea(iv).map(b=>`
+            <div class="bea-card">
+              <div class="bea-viz" style="background:linear-gradient(160deg, ${b.color}, #060b12);">
+                <span class="label">${b.label}</span>
+              </div>
+              <div class="bea-body"><div class="k">${b.k}</div><p>${b.txt}</p></div>
+            </div>`).join('')}
+        </div>
+        <p class="disclaimer">Visuals are stylized placeholders representing composite imagery — not actual satellite captures.</p>
+      </div>
+
+      <div class="mpane" data-p="2">
+        <div class="cc-grid">
+          <div class="cc-card"><div class="t">Rain 24h / 72h / 7d</div><div class="v">${iv.condition.rain24}</div><div class="u">${iv.condition.rain72} / ${iv.condition.rain7}</div></div>
+          <div class="cc-card"><div class="t">Surface Water</div><div class="v">${iv.condition.waterChange}</div><div class="u">area change</div></div>
+          <div class="cc-card"><div class="t">Flood Condition</div><div class="v" style="font-size:14px;">${iv.condition.flood}</div><div class="u">observed / estimated</div></div>
+          <div class="cc-card"><div class="t">Terrain</div><div class="v" style="font-size:14px;">${iv.condition.elevation}</div><div class="u">elevation / slope</div></div>
+          <div class="cc-card"><div class="t">Urban Exposure</div><div class="v" style="font-size:13px;">${iv.condition.exposure}</div><div class="u">buildings / roads</div></div>
+        </div>
+        <div class="pressure-bar">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div><strong>Flood Pressure: ${iv.pressure.level}</strong></div>
+            <span class="tag warn">Confidence ${iv.pressure.confidence}%</span>
+          </div>
+          <div class="pressure-track"><div class="pressure-fill" style="width:${iv.pressure.pct}%;"></div></div>
+          <div class="pressure-labels"><span>LOW</span><span>MODERATE</span><span>HIGH</span></div>
+          <p class="disclaimer">Illustrative prototype output — not a validated operational forecast.</p>
+        </div>
+        <div class="pressure-bar">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div><strong>Intervention Performance</strong></div>
+            <span class="perf-tag ${perfClass(iv.performance.status)}">${iv.performance.status}</span>
+          </div>
+          <p style="font-size:13px;color:var(--ink-dim);margin-top:12px;">${iv.performance.note}</p>
+          <p class="disclaimer">Prototype assessment framework — thresholds and methodology are not yet validated against real-world outcomes. The pilot will establish and calibrate this framework.</p>
+        </div>
+      </div>
+
+      <div class="mpane" data-p="3">
+        <h4 style="font-size:16px;margin-bottom:6px;">Evidence Behind the Assessment</h4>
+        <p style="font-size:13px;color:var(--ink-dim);margin-bottom:18px;max-width:600px;">Every assessment is backed by multiple, independent evidence sources — not a single model output. Expand each item below.</p>
+        <div class="evidence-list" id="evList-${iv.id}"></div>
+      </div>
+
+      <div class="mpane" data-p="4">
+        <div class="tag warn">Best Validated Model — Pilot Integration</div>
+        <div style="margin-top:18px;"><strong>Assessment: ${iv.pressure.level}</strong> &nbsp; <span class="tag proto">Confidence ${iv.pressure.confidence}%</span></div>
+        <p style="font-size:13px;color:var(--ink-dim);margin-top:10px;max-width:600px;">AI is an analytical layer applied to assembled evidence — not an independent authority. It surfaces patterns; people make decisions.</p>
+        <div class="model-flow">
+          <div class="mf-box">MULTI-SOURCE DATA</div><div class="arch-arrow">→</div>
+          <div class="mf-box">FEATURES</div><div class="arch-arrow">→</div>
+          <div class="mf-box">CANDIDATE MODELS</div><div class="arch-arrow">→</div>
+          <div class="mf-box">VALIDATION</div><div class="arch-arrow">→</div>
+          <div class="mf-box best">BEST VALIDATED MODEL</div><div class="arch-arrow">→</div>
+          <div class="mf-box">EXPLAINABLE AI</div><div class="arch-arrow">→</div>
+          <div class="mf-box">INTERVENTION INSIGHT</div>
+        </div>
+        <div class="candidates">
+          <div class="cand">Logistic Regression</div><div class="cand">Random Forest</div><div class="cand">XGBoost</div>
+        </div>
+        <p class="disclaimer" style="margin-top:14px;">Candidate models shown are illustrative; no specific model is claimed final without pilot validation.</p>
+      </div>
+
+      <div class="mpane" data-p="5">
+        <h4 style="font-size:16px;margin-bottom:16px;">Why did the model reach this assessment?</h4>
+        <div class="shap-wrap"><canvas id="shapChart-${iv.id}" height="220"></canvas></div>
+        <div class="explain-text">Recent rainfall and increased surface-water response are the strongest contributors to the current model assessment for ${iv.name}. <span class="tag proto" style="margin-left:6px;">Illustrative Prototype Explanation</span></div>
+        <p class="disclaimer">SHAP-style attribution explains the model's contribution weighting. It does not, by itself, prove causation.</p>
+      </div>
+
+      <div class="mpane" data-p="6">
+        <h4 style="font-size:16px;">Current Event vs. History</h4>
+        <div class="scroll-x"><table class="hist-table" id="histTable-${iv.id}">
+          <thead><tr><th>Date</th><th>Rainfall (72h)</th><th>Flood Extent</th><th>Water Response</th><th>Severity</th><th>Data</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+        <div class="hist-detail" id="histDetail-${iv.id}">Select an event above to view historical context.</div>
+      </div>
+
+      <div class="mpane" data-p="7">
+        <div class="intel-grid">
+          <div class="intel-card"><div class="k">Observed Response</div><p>Elevated surface-water response detected within the intervention's area of interest.</p></div>
+          <div class="intel-card"><div class="k">Spatial Impact</div><p>Response is localized, concentrated near ${iv.name.split(' ')[0]} infrastructure rather than spread system-wide.</p></div>
+          <div class="intel-card"><div class="k">Possible Contributing Factors</div>
+            <ul><li>Heavy 72h rainfall</li><li>Local elevation and slope</li><li>Increased surface-water extent</li></ul>
+          </div>
+          <div class="intel-card"><div class="k">Historical Context</div><p>Comparable historical events were detected in the event database for this AOI.</p></div>
+          <div class="intel-card"><div class="k">Decision Support</div><p>Monitor and investigate current conditions further; no automated causal conclusion is drawn.</p></div>
+        </div>
+        <p class="disclaimer">Intervention Intelligence synthesizes evidence into decision support — it does not assert causation or intervention failure/success.</p>
+      </div>
+    </div>
+  `;
+  openOverlay('invOverlay');
+
+  // populate evidence
+  const evItems = [
+    {t:'Rainfall Evidence',d:`CHIRPS 72h accumulation of ${iv.condition.rain72} recorded across the AOI, exceeding the 30-day baseline.`},
+    {t:'Sentinel-1 Evidence',d:'Radar backscatter (VV/VH) shows a temporal change consistent with increased surface saturation.'},
+    {t:'Sentinel-2 Evidence',d:`Optical water indicators show a surface-water area change of ${iv.condition.waterChange} relative to the pre-event composite.`},
+    {t:'Terrain Evidence',d:`DEM-derived elevation of ${iv.condition.elevation} places this AOI at ${iv.type==='Outfall & Pumping Station'?'higher':'moderate'} exposure to pooling.`},
+    {t:'Urban Infrastructure Evidence',d:`OpenStreetMap context indicates ${iv.condition.exposure.toLowerCase()} density of buildings and roads within the AOI.`},
+    {t:'Historical Comparison',d:'Current signal profile resembles prior high-severity events logged for this AOI (see Historical Comparison tab).'}
+  ];
+  document.getElementById(`evList-${iv.id}`).innerHTML = evItems.map((e,i)=>`
+    <div class="ev-item" id="ev-${iv.id}-${i}">
+      <div class="ev-head" onclick="toggleEv('${iv.id}',${i})">
+        <div class="l"><span class="check">✓</span> ${e.t}</div>
+        <span class="mono" style="color:var(--ink-faint);font-size:11px;">${document.getElementById(`ev-${iv.id}-${i}`)?'':''}▾</span>
+      </div>
+      <div class="ev-body">${e.d}</div>
+    </div>
+  `).join('');
+
+  // historical table
+  const tbody = document.querySelector(`#histTable-${iv.id} tbody`);
+  tbody.innerHTML = iv.events.map((e,i)=>`
+    <tr onclick="selectHist('${iv.id}',${i})" id="hist-${iv.id}-${i}">
+      <td>${e.date}</td><td>${e.rain}</td><td>${e.extent}</td><td>${e.response}</td><td>${e.severity}</td><td>${e.data}</td>
+    </tr>
+  `).join('');
+
+  // SHAP chart
+  setTimeout(()=>{
+    const ctx = document.getElementById(`shapChart-${iv.id}`);
+    if(activeShapChart) activeShapChart.destroy();
+    activeShapChart = new Chart(ctx,{
+      type:'bar',
+      data:{
+        labels: iv.shap.map(s=>s.f),
+        datasets:[{data: iv.shap.map(s=>s.v), backgroundColor:'#2fd4c0', borderRadius:2, barThickness:16}]
+      },
+      options:{
+        indexAxis:'y',
+        responsive:true,
+        plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>' relative contribution: '+c.raw}}},
+        scales:{
+          x:{grid:{color:'rgba(255,255,255,0.06)'}, ticks:{color:'#93a7b8',font:{family:'IBM Plex Mono',size:10}}, max:100},
+          y:{grid:{display:false}, ticks:{color:'#e7f0f6',font:{family:'IBM Plex Mono',size:11}}}
+        }
+      }
+    });
+  },30);
+}
+
+function toggleEv(id,i){ document.getElementById(`ev-${id}-${i}`).classList.toggle('open'); }
+
+function selectHist(ivId,i){
+  const iv = INTERVENTIONS.find(x=>x.id===ivId);
+  document.querySelectorAll(`#histTable-${ivId} tr`).forEach(r=>r.classList.remove('sel'));
+  document.getElementById(`hist-${ivId}-${i}`).classList.add('sel');
+  const e = iv.events[i];
+  document.getElementById(`histDetail-${ivId}`).innerHTML = `
+    <strong>${e.date}</strong> — ${e.severity} severity event.<br>
+    Rainfall reached ${e.rain}, with an observed flood extent of ${e.extent} and a "${e.response.toLowerCase()}" water response near ${iv.name}.
+    Data availability for this event is <strong>${e.data.toLowerCase()}</strong>.
+    <p class="disclaimer" style="margin-top:10px;">Current conditions resemble selected historical events in rainfall intensity and observed surface-water response. <span class="tag proto">Illustrative Prototype Comparison</span></p>
+  `;
+}
+
+function switchTab(i){
+  document.querySelectorAll('.mtab').forEach(t=>t.classList.remove('active'));
+  document.querySelector(`.mtab[data-i="${i}"]`).classList.add('active');
+  document.querySelectorAll('.mpane').forEach(p=>p.classList.remove('active'));
+  document.querySelector(`.mpane[data-p="${i}"]`).classList.add('active');
+}
+
+function buildMiniMap(id){
+  const coords = {A:{x:240,y:150},B:{x:360,y:262},C:{x:560,y:350}};
+  const c = coords[id];
+  let svg = `<svg viewBox="0 0 760 520" style="width:100%;height:100%;">
+    <rect width="760" height="520" fill="#081019"/>`;
+  for(let x=0;x<=760;x+=40) svg+=`<line x1="${x}" y1="0" x2="${x}" y2="520" stroke="#123047" stroke-width="1"/>`;
+  for(let y=0;y<=520;y+=40) svg+=`<line x1="0" y1="${y}" x2="760" y2="${y}" stroke="#123047" stroke-width="1"/>`;
+  svg += `<path d="M240,150 C300,190 330,230 360,260 C400,300 460,320 560,350" stroke="#2fd4c0" stroke-width="5" fill="none" opacity="0.7"/>`;
+  svg += `<rect x="${c.x-70}" y="${c.y-70}" width="140" height="140" fill="none" stroke="#2fd4c0" stroke-dasharray="5 4" opacity="0.7"/>`;
+  svg += `<circle cx="${c.x}" cy="${c.y}" r="10" fill="#04110f" stroke="#2fd4c0" stroke-width="2"/>`;
+  svg += `<text x="${c.x}" y="${c.y+4}" text-anchor="middle" fill="#e7f0f6" font-size="10" font-family="IBM Plex Mono" font-weight="700">${id}</text>`;
+  svg += `</svg>`;
+  return svg;
+}
+
+/* =========================================================================
+   COMPARE MODAL
+   ========================================================================= */
+let cmpSel = ['A','B'];
+function renderCompareSelect(){
+  document.getElementById('cmpSelect').innerHTML = INTERVENTIONS.map(iv=>`
+    <button class="cmp-btn ${cmpSel.includes(iv.id)?'active':''}" onclick="toggleCmp('${iv.id}')">${iv.code} — ${iv.name}</button>
+  `).join('');
+}
+function toggleCmp(id){
+  if(cmpSel.includes(id)){
+    if(cmpSel.length>2) cmpSel = cmpSel.filter(x=>x!==id);
+  } else {
+    if(cmpSel.length>=2) cmpSel.shift();
+    cmpSel.push(id);
+  }
+  renderCompareSelect();
+  renderCompareTable();
+}
+function renderCompareTable(){
+  const ivs = cmpSel.map(id=>INTERVENTIONS.find(x=>x.id===id));
+  const rows = [
+    ['Function', iv=>iv.fn],
+    ['Location', iv=>iv.location],
+    ['Climate Exposure', iv=>iv.condition.exposure],
+    ['Observed Response', iv=>iv.condition.flood],
+    ['Flood Response (72h rain)', iv=>iv.condition.rain72],
+    ['Flood Pressure', iv=>`${iv.pressure.level} (${iv.pressure.confidence}% conf.)`],
+    ['Historical Context', iv=>`${iv.events.filter(e=>e.severity==='HIGH').length} high-severity events on record`],
+    ['Current Condition', iv=>`Water area change ${iv.condition.waterChange}`]
+  ];
+  document.getElementById('cmpTable').innerHTML = `
+    <thead><tr><th></th>${ivs.map(iv=>`<th>${iv.code}<br>${iv.name}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r=>`<tr><td class="label">${r[0]}</td>${ivs.map(iv=>`<td>${r[1](iv)}</td>`).join('')}</tr>`).join('')}</tbody>
+  `;
+}
+function openCompare(){ renderCompareSelect(); renderCompareTable(); openOverlay('cmpOverlay'); }
+
+/* close overlays on backdrop click */
+['invOverlay','cmpOverlay'].forEach(id=>{
+  document.getElementById(id).addEventListener('click', e=>{ if(e.target.id===id) closeOverlay(id); });
+});
+
+/* =========================================================================
+   3D HERO — Three.js
+   Satellites observe a stylized city; a Climate Black Box core sits between
+   them, with animated data streams flowing satellite -> box -> city.
+   ========================================================================= */
+(function initHero(){
+  const canvas = document.getElementById('heroCanvas');
+  if(!window.THREE){ canvas.style.display='none'; return; }
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x060b12, 0.0105);
+
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth/window.innerHeight, 0.1, 1000);
+  camera.position.set(46, 34, 62);
+
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableZoom = false;
+  controls.enablePan = false;
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 0.35;
+  controls.minPolarAngle = Math.PI*0.28;
+  controls.maxPolarAngle = Math.PI*0.42;
+  controls.target.set(0,6,0);
+
+  // lights
+  scene.add(new THREE.AmbientLight(0x88aacc, 0.55));
+  const key = new THREE.DirectionalLight(0x8fd8ff, 0.7);
+  key.position.set(30,50,20);
+  scene.add(key);
+  const teal = new THREE.PointLight(0x2fd4c0, 3.2, 90);
+  teal.position.set(0,20,0);
+  scene.add(teal);
+  const warmFill = new THREE.PointLight(0xf2b134, 1.1, 70);
+  warmFill.position.set(-20,14,-10);
+  scene.add(warmFill);
+  const coolFill = new THREE.PointLight(0x4fa3e3, 1.0, 70);
+  coolFill.position.set(20,12,14);
+  scene.add(coolFill);
+
+  // ground grid (digital twin feel)
+  const grid = new THREE.GridHelper(120, 40, 0x1a4a48, 0x0f2230);
+  grid.position.y = -0.02;
+  scene.add(grid);
+  const groundGeo = new THREE.PlaneGeometry(120,120);
+  const groundMat = new THREE.MeshStandardMaterial({color:0x081019, roughness:1, metalness:0});
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI/2;
+  ground.position.y = -0.05;
+  scene.add(ground);
+
+  // city group
+  const city = new THREE.Group();
+  scene.add(city);
+
+  function seededRand(seed){ let x = Math.sin(seed)*10000; return x - Math.floor(x); }
+
+  // A sophisticated, distinguishable-but-premium building palette (digital-twin, not game-y).
+  // Each entry: base color + subtle matching emissive for a lit-window feel at dusk.
+  const buildingPalette = [
+    {c:0x2a4a5c, e:0x1a3542}, // slate blue
+    {c:0x3d5c52, e:0x24382f}, // sage green
+    {c:0xb0714f, e:0x5c3a26}, // warm terracotta
+    {c:0x6b5a3c, e:0x3a2f1f}, // sand / ochre
+    {c:0x3f5470, e:0x223244}, // steel blue
+    {c:0x8a6a4a, e:0x453322}, // clay
+    {c:0x35634f, e:0x1c3a2c}, // deep green
+    {c:0x4a4a5e, e:0x28283a}, // graphite violet
+  ];
+  const buildingMats = buildingPalette.map(p => new THREE.MeshStandardMaterial({color:p.c, roughness:0.55, metalness:0.25, emissive:p.e, emissiveIntensity:0.35}));
+  const buildingMatHi = new THREE.MeshStandardMaterial({color:0x1c3040, roughness:0.4, metalness:0.4, emissive:0x2fd4c0, emissiveIntensity:0.5});
+
+  // vegetation zones — flat sage-green patches with small tree clusters, tying visually to SDG13 green
+  const vegMat = new THREE.MeshStandardMaterial({color:0x2f5c3d, roughness:0.9, emissive:0x14301e, emissiveIntensity:0.3});
+  const trunkMat = new THREE.MeshStandardMaterial({color:0x4a3627, roughness:0.9});
+  const canopyMat = new THREE.MeshStandardMaterial({color:0x3f8556, roughness:0.7, emissive:0x1c4a2c, emissiveIntensity:0.25});
+  const vegZones = [[-8,-14],[16,-10],[-18,10],[9,-2]];
+  vegZones.forEach(([vx,vz])=>{
+    const patch = new THREE.Mesh(new THREE.CircleGeometry(3.4,20), vegMat);
+    patch.rotation.x = -Math.PI/2;
+    patch.position.set(vx,0.03,vz);
+    city.add(patch);
+    let ts = vx*13+vz*7;
+    for(let k=0;k<5;k++){
+      const tx = vx + (seededRand(ts++)-0.5)*5;
+      const tz = vz + (seededRand(ts++)-0.5)*5;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.1,0.6,6), trunkMat);
+      trunk.position.set(tx,0.3,tz);
+      city.add(trunk);
+      const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.55,1.1,8), canopyMat);
+      canopy.position.set(tx,1.0,tz);
+      city.add(canopy);
+    }
+  });
+
+  let s = 7;
+  const gridSize = 9, spacing = 4.4;
+  for(let ix=0; ix<gridSize; ix++){
+    for(let iz=0; iz<gridSize; iz++){
+      const rx = seededRand(s++), rz = seededRand(s++);
+      if(rx>0.8 && rz>0.8) continue; // leave gaps for water/plaza
+      const x = (ix-gridSize/2)*spacing + (rx-0.5)*1.4;
+      const z = (iz-gridSize/2)*spacing + (rz-0.5)*1.4;
+      // skip a diagonal band for the "river"
+      if(Math.abs((x - z*0.5)) < 2.4 ) continue;
+      // skip near vegetation zones so trees read clearly
+      if(vegZones.some(([vx,vz])=>Math.hypot(x-vx,z-vz)<3.6)) continue;
+      const h = 1 + seededRand(s++)*7;
+      const w = 1.1 + seededRand(s++)*1.0;
+      const isHi = seededRand(s++) > 0.92;
+      const matIdx = Math.floor(seededRand(s++)*buildingPalette.length);
+      const geo = new THREE.BoxGeometry(w, h, w);
+      const mesh = new THREE.Mesh(geo, isHi?buildingMatHi:buildingMats[matIdx]);
+      mesh.position.set(x, h/2, z);
+      city.add(mesh);
+      // rooftop accent for taller buildings — small lit cap for visual richness
+      if(h>5.5){
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(w*0.5,0.25,w*0.5), new THREE.MeshStandardMaterial({color:0xf2b134, emissive:0xf2b134, emissiveIntensity:0.6}));
+        cap.position.set(x,h+0.15,z);
+        city.add(cap);
+      }
+    }
+  }
+
+  // roads — light steel strips crossing the city, distinguishable from buildings/water
+  const roadMat = new THREE.MeshStandardMaterial({color:0x3a4654, roughness:0.7, emissive:0x1c2530, emissiveIntensity:0.4});
+  const roadDefs = [[0,-19, 0,19, 0.9,0], [-19,-3, 19,7, 0.9,1]];
+  roadDefs.forEach(([x1,z1,x2,z2,width])=>{
+    const len = Math.hypot(x2-x1, z2-z1);
+    const road = new THREE.Mesh(new THREE.BoxGeometry(width, 0.06, len), roadMat);
+    road.position.set((x1+x2)/2, 0.04, (z1+z2)/2);
+    road.rotation.y = Math.atan2(x2-x1, z2-z1);
+    city.add(road);
+  });
+
+  // river / water (Hatirjheel-Begunbari-Rampura metaphor) — bright, clearly recognizable blue
+  const riverMat = new THREE.MeshStandardMaterial({color:0x1670a8, roughness:0.1, metalness:0.5, emissive:0x1f8fc4, emissiveIntensity:0.55});
+  const riverShape = new THREE.Shape();
+  riverShape.moveTo(-20,-3);
+  riverShape.quadraticCurveTo(0,-1, 8,3);
+  riverShape.quadraticCurveTo(16,6, 20,10);
+  riverShape.quadraticCurveTo(22,12,20,14);
+  riverShape.quadraticCurveTo(14,10, 6,6);
+  riverShape.quadraticCurveTo(-2,2, -20,0);
+  riverShape.lineTo(-20,-3);
+  const riverGeo = new THREE.ShapeGeometry(riverShape);
+  const river = new THREE.Mesh(riverGeo, riverMat);
+  river.rotation.x = -Math.PI/2;
+  river.position.y = 0.06;
+  city.add(river);
+
+  // intervention markers (A, B, C) along the river — A (Hatirjheel) is the highlighted focus intervention
+  const markerPositions = [[-14,-2],[3,4.2],[19,12]];
+  const markerColors = [0xf2b134, 0x2fd4c0, 0x2fd4c0]; // A = amber focus, B/C = teal
+  const ringGeo = new THREE.RingGeometry(1.1,1.5,32);
+  const aoiRingGeo = new THREE.RingGeometry(2.2,2.35,48);
+  window.__aoiWorldPos = new THREE.Vector3(markerPositions[0][0], 0.5, markerPositions[0][1]);
+  markerPositions.forEach((p,i)=>{
+    const col = markerColors[i];
+    const ringMat = new THREE.MeshBasicMaterial({color:col, side:THREE.DoubleSide, transparent:true, opacity:0.9});
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = -Math.PI/2;
+    ring.position.set(p[0],0.15,p[1]);
+    city.add(ring);
+    const beamGeo = new THREE.CylinderGeometry(0.05,0.05,6,6);
+    const beamMat = new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:0.4});
+    const beam = new THREE.Mesh(beamGeo, beamMat);
+    beam.position.set(p[0],3,p[1]);
+    city.add(beam);
+    if(i===0){
+      // extra outer AOI ring to make the primary intervention unmistakable
+      const aoiRing = new THREE.Mesh(aoiRingGeo, new THREE.MeshBasicMaterial({color:0xf2b134, side:THREE.DoubleSide, transparent:true, opacity:0.55}));
+      aoiRing.rotation.x = -Math.PI/2;
+      aoiRing.position.set(p[0],0.12,p[1]);
+      aoiRing.name = 'aoiRing';
+      city.add(aoiRing);
+    }
+  });
+
+  // Climate Black Box — holographic core above city center
+  const boxGroup = new THREE.Group();
+  boxGroup.position.set(0, 15, 0);
+  scene.add(boxGroup);
+
+  const coreGeo = new THREE.IcosahedronGeometry(2.6, 1);
+  const coreMat = new THREE.MeshStandardMaterial({color:0x04110f, emissive:0x2fd4c0, emissiveIntensity:0.9, metalness:0.6, roughness:0.2, transparent:true, opacity:0.92});
+  const core = new THREE.Mesh(coreGeo, coreMat);
+  boxGroup.add(core);
+
+  const wireGeo = new THREE.IcosahedronGeometry(3.3, 1);
+  const wireMat = new THREE.MeshBasicMaterial({color:0x2fd4c0, wireframe:true, transparent:true, opacity:0.5});
+  const wire = new THREE.Mesh(wireGeo, wireMat);
+  boxGroup.add(wire);
+
+  const wire2 = new THREE.Mesh(new THREE.IcosahedronGeometry(4.1,0), new THREE.MeshBasicMaterial({color:0x1a4a48, wireframe:true, transparent:true, opacity:0.35}));
+  boxGroup.add(wire2);
+
+  // satellites
+  function makeSatellite(){
+    const g = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({color:0xcfd9e0, metalness:0.7, roughness:0.35});
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.1,0.7,0.7), bodyMat);
+    g.add(body);
+    const panelMat = new THREE.MeshStandardMaterial({color:0x1b3a6b, metalness:0.4, roughness:0.5, emissive:0x14294f, emissiveIntensity:0.3});
+    const panelGeo = new THREE.BoxGeometry(2.6,0.08,1.0);
+    const p1 = new THREE.Mesh(panelGeo, panelMat); p1.position.x = 2.0; g.add(p1);
+    const p2 = new THREE.Mesh(panelGeo, panelMat); p2.position.x = -2.0; g.add(p2);
+    const dish = new THREE.Mesh(new THREE.ConeGeometry(0.35,0.4,12), new THREE.MeshStandardMaterial({color:0xe8edf1, metalness:0.5, roughness:0.4}));
+    dish.rotation.x = Math.PI/2;
+    dish.position.set(0,0.5,0.3);
+    g.add(dish);
+    return g;
+  }
+
+  const satA = makeSatellite();
+  const satB = makeSatellite();
+  scene.add(satA, satB);
+
+  // scanning beams from satellites to city
+  function makeBeam(){
+    const geo = new THREE.CylinderGeometry(0.02,1.6,1,16,1,true);
+    const mat = new THREE.MeshBasicMaterial({color:0x2fd4c0, transparent:true, opacity:0.16, side:THREE.DoubleSide});
+    return new THREE.Mesh(geo, mat);
+  }
+  const beamA = makeBeam(); scene.add(beamA);
+  const beamB = makeBeam(); scene.add(beamB);
+
+  // data particles: satellite -> black box, and black box -> city
+  const particleCount = 60;
+  const particleGeo = new THREE.BufferGeometry();
+  const positions = new Float32Array(particleCount*3);
+  particleGeo.setAttribute('position', new THREE.BufferAttribute(positions,3));
+  const particleMat = new THREE.PointsMaterial({color:0x6ff0e0, size:0.28, transparent:true, opacity:0.9});
+  const particles = new THREE.Points(particleGeo, particleMat);
+  scene.add(particles);
+  const particleData = [];
+  for(let i=0;i<particleCount;i++){
+    particleData.push({t:Math.random(), speed:0.15+Math.random()*0.2, leg: i%2});
+  }
+
+  window.addEventListener('resize', ()=>{
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // DOM overlay refs for satellite / AOI tracking labels and data-stream rails
+  const heroEl = document.getElementById('hero');
+  const labelA = document.getElementById('scanLabelA');
+  const labelB = document.getElementById('scanLabelB');
+  const labelAOI = document.getElementById('scanLabelAOI');
+  const railInItems = document.querySelectorAll('#railIn .rail-item');
+  const railOutItems = document.querySelectorAll('#railOut .rail-item');
+  const aoiTexts = ['INTERVENTION AOI','SATELLITE OBSERVATION','SURFACE-WATER RESPONSE'];
+  let aoiTextIdx = 0, aoiTextTimer = 0;
+
+  function projectToHero(vec3){
+    const v = vec3.clone().project(camera);
+    const rect = heroEl.getBoundingClientRect();
+    const x = (v.x*0.5+0.5) * rect.width;
+    const y = (-v.y*0.5+0.5) * rect.height;
+    return {x, y, visible: v.z < 1 && x>20 && x<rect.width-20 && y>20 && y<rect.height-20};
+  }
+
+  const clock = new THREE.Clock();
+  function animate(){
+    requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+
+    // satellite orbit
+    const orbitR = 26;
+    satA.position.set(Math.cos(t*0.15)*orbitR, 22 + Math.sin(t*0.3)*1.2, Math.sin(t*0.15)*orbitR - 6);
+    satB.position.set(Math.cos(t*0.15+Math.PI)*orbitR*0.85, 24 + Math.sin(t*0.3+1)*1.2, Math.sin(t*0.15+Math.PI)*orbitR*0.85 + 6);
+    satA.lookAt(0,10,0);
+    satB.lookAt(0,10,0);
+
+    // beams connecting satellites down toward city / black box
+    orientBeam(beamA, satA.position, new THREE.Vector3(0,15,0));
+    orientBeam(beamB, satB.position, new THREE.Vector3(0,15,0));
+    beamA.material.opacity = 0.10 + Math.abs(Math.sin(t*1.4))*0.10;
+    beamB.material.opacity = 0.10 + Math.abs(Math.sin(t*1.4+1))*0.10;
+
+    // black box rotation / pulse
+    core.rotation.y = t*0.25;
+    wire.rotation.y = -t*0.18;
+    wire2.rotation.y = t*0.1;
+    const pulse = 0.85 + Math.sin(t*2)*0.15;
+    core.material.emissiveIntensity = pulse;
+    boxGroup.position.y = 15 + Math.sin(t*0.6)*0.4;
+
+    // rings pulse
+    city.children.forEach(c=>{ if(c.geometry && c.geometry.type==='RingGeometry'){ const sc = 1+Math.sin(t*2+c.position.x)*0.08; c.scale.set(sc,sc,1);} });
+    const aoiRing = city.getObjectByName('aoiRing');
+    if(aoiRing){ const sc = 1+Math.sin(t*1.4)*0.05; aoiRing.scale.set(sc,sc,1); aoiRing.material.opacity = 0.35+Math.abs(Math.sin(t*1.4))*0.3; }
+
+    // tracking labels: satellites + intervention AOI, projected into screen space
+    const satAPos = projectToHero(satA.position.clone().add(new THREE.Vector3(0,1.2,0)));
+    const satBPos = projectToHero(satB.position.clone().add(new THREE.Vector3(0,1.2,0)));
+    const aoiPos = projectToHero(window.__aoiWorldPos);
+    if(labelA){ labelA.style.left = satAPos.x+'px'; labelA.style.top = satAPos.y+'px'; labelA.classList.toggle('show', satAPos.visible); }
+    if(labelB){ labelB.style.left = satBPos.x+'px'; labelB.style.top = satBPos.y+'px'; labelB.classList.toggle('show', satBPos.visible); }
+    if(labelAOI){ labelAOI.style.left = aoiPos.x+'px'; labelAOI.style.top = aoiPos.y+'px'; labelAOI.classList.toggle('show', aoiPos.visible); }
+    aoiTextTimer += 1/60;
+    if(aoiTextTimer > 2.6){ aoiTextTimer = 0; aoiTextIdx = (aoiTextIdx+1)%aoiTexts.length; if(labelAOI) labelAOI.textContent = aoiTexts[aoiTextIdx]; }
+
+    // data-stream rail: highlight one incoming / outgoing label at a time, in sync with particle flow
+    const inIdx = Math.floor(t*0.7) % railInItems.length;
+    const outIdx = Math.floor(t*0.7) % railOutItems.length;
+    railInItems.forEach((el,i)=>el.classList.toggle('active', i===inIdx));
+    railOutItems.forEach((el,i)=>el.classList.toggle('active', i===outIdx));
+
+    // particles: satellite -> box -> city
+    const posAttr = particleGeo.attributes.position;
+    particleData.forEach((pd,i)=>{
+      pd.t += pd.speed*0.01;
+      if(pd.t>1) pd.t=0;
+      let from,to;
+      const srcSat = i%2===0?satA:satB;
+      if(pd.leg===0){ from = srcSat.position; to = boxGroup.position; }
+      else { from = boxGroup.position; to = new THREE.Vector3(0,0.4,0); }
+      const x = from.x + (to.x-from.x)*pd.t;
+      const y = from.y + (to.y-from.y)*pd.t;
+      const z = from.z + (to.z-from.z)*pd.t;
+      posAttr.setXYZ(i,x,y,z);
+    });
+    posAttr.needsUpdate = true;
+
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  function orientBeam(beam, from, to){
+    const dir = new THREE.Vector3().subVectors(to, from);
+    const len = dir.length();
+    beam.position.copy(from).lerp(to, 0.5);
+    beam.scale.set(1,len,1);
+    const axis = new THREE.Vector3(0,1,0);
+    const quat = new THREE.Quaternion().setFromUnitVectors(axis, dir.clone().normalize());
+    beam.quaternion.copy(quat);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>
